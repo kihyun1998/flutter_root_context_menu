@@ -1,8 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_root_context_menu/flutter_root_context_menu.dart';
 
-class SecondPage extends StatelessWidget {
+class SecondPage extends StatefulWidget {
   const SecondPage({super.key});
+
+  @override
+  State<SecondPage> createState() => _SecondPageState();
+}
+
+class _SecondPageState extends State<SecondPage> {
+  bool _menuOpen = false;
+
+  void _closeOwnMenuLater() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Menu will close in 3 seconds...'),
+        duration: Duration(seconds: 3),
+      ),
+    );
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!_menuOpen) return;
+      closeRootContextMenu();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Menu closed!'),
+            duration: Duration(seconds: 1),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +68,9 @@ class SecondPage extends StatelessWidget {
                   onTap: () {},
                 ),
               ],
+              onClose: () => _menuOpen = false,
             );
+            _menuOpen = true;
           },
           child: Container(
             color: Colors.blue.shade50,
@@ -78,27 +110,7 @@ class SecondPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Menu will close in 3 seconds...'),
-                            duration: Duration(seconds: 3),
-                          ),
-                        );
-
-                        Future.delayed(const Duration(seconds: 3), () {
-                          closeRootContextMenu();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Menu closed!'),
-                                duration: Duration(seconds: 1),
-                                backgroundColor: Colors.green,
-                              ),
-                            );
-                          }
-                        });
-                      },
+                      onPressed: _closeOwnMenuLater,
                       icon: const Icon(Icons.timer),
                       label: const Text('Close Menu (3s delay)'),
                       style: ElevatedButton.styleFrom(
@@ -150,13 +162,16 @@ class SecondPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _buildStep('1', 'Right-click to open the context menu'),
+          _buildStep('1', 'Click "Close Menu (3s delay)"'),
           const SizedBox(height: 8),
-          _buildStep('2', 'Click "Close Menu (3s delay)" button'),
+          _buildStep('2', 'Right-click within 3 seconds to open the menu'),
           const SizedBox(height: 8),
-          _buildStep('3', 'Menu stays open for 3 seconds'),
+          _buildStep('3', 'The menu stays open until the 3 seconds pass'),
           const SizedBox(height: 8),
-          _buildStep('4', 'Menu closes automatically after 3s!'),
+          _buildStep(
+            '4',
+            'This page closes only its own menu; a menu opened elsewhere stays open',
+          ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),

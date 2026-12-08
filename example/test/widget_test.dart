@@ -35,6 +35,22 @@ Future<void> expectSecondaryClickOpensMenu(
   expect(isRootContextMenuOpen(), isFalse);
 }
 
+Future<void> openSecondPage(WidgetTester tester) async {
+  final button = find.text('Test Route Observer');
+  await tester.ensureVisible(button);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  expect(find.text('Second Screen'), findsOneWidget);
+}
+
+Future<void> pressDelayedClose(WidgetTester tester) async {
+  final button = find.text('Close Menu (3s delay)');
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pump();
+}
+
 void main() {
   testWidgets(
     'playground builds and opens its context menu on secondary click',
@@ -70,12 +86,7 @@ void main() {
     (tester) async {
       await pumpPlayground(tester, const Size(800, 600));
 
-      final button = find.text('Test Route Observer');
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Second Screen'), findsOneWidget);
+      await openSecondPage(tester);
       expect(tester.takeException(), isNull);
 
       final area = tester.getRect(find.byType(ContextMenuArea));
@@ -84,6 +95,74 @@ void main() {
         area.bottomRight - const Offset(4, 4),
         items: const ['Action 1', 'Action 2'],
       );
+    },
+  );
+
+  testWidgets("second page's delayed close leaves another page's menu open", (
+    tester,
+  ) async {
+    await pumpPlayground(tester, const Size(1280, 800));
+    await openSecondPage(tester);
+
+    final area = tester.getRect(find.byType(ContextMenuArea));
+    await tester.tapAt(
+      area.bottomRight - const Offset(4, 4),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    expect(isRootContextMenuOpen(), isTrue);
+
+    await pressDelayedClose(tester);
+    expect(isRootContextMenuOpen(), isFalse);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Go Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Second Screen'), findsNothing);
+
+    await tester.tapAt(
+      tester.getCenter(find.text('Playground Area')),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    expect(isRootContextMenuOpen(), isTrue);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(isRootContextMenuOpen(), isTrue);
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Menu closed!'), findsNothing);
+
+    closeRootContextMenu();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  testWidgets(
+    "second page's delayed close closes its own menu opened after the press",
+    (tester) async {
+      await pumpPlayground(tester, const Size(1280, 800));
+      await openSecondPage(tester);
+
+      await pressDelayedClose(tester);
+      final area = tester.getRect(find.byType(ContextMenuArea));
+      await tester.tapAt(
+        area.bottomRight - const Offset(4, 4),
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+      expect(isRootContextMenuOpen(), isTrue);
+      expect(find.text('Action 1'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+
+      expect(isRootContextMenuOpen(), isFalse);
+      expect(find.text('Action 1'), findsNothing);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Menu closed!'), findsOneWidget);
+
+      await tester.pumpAndSettle(const Duration(seconds: 1));
     },
   );
 }
