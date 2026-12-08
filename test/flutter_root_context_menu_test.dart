@@ -469,6 +469,31 @@ void main() {
 
     tearDown(closeRootContextMenu);
 
+    Future<List<FlutterErrorDetails>> captureReportedErrors(
+      Future<void> Function() body,
+    ) async {
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      try {
+        await body();
+      } finally {
+        FlutterError.onError = previous;
+      }
+      return reported;
+    }
+
+    void expectReportedOnCloseError(
+      List<FlutterErrorDetails> reported,
+      Object error,
+    ) {
+      expect(reported, hasLength(1));
+      expect(reported.single.exception, same(error));
+      expect(reported.single.stack, isNotNull);
+      expect(reported.single.library, 'flutter_root_context_menu');
+      expect(reported.single.context.toString(), contains('onClose'));
+    }
+
     testWidgets(
         'closeRootContextMenu runs onClose once, after the menu is closed',
         (tester) async {
@@ -619,6 +644,40 @@ void main() {
       expect(isRootContextMenuOpen(), false);
       expect(find.text('Item B'), findsNothing);
       expect(find.text('Item C'), findsNothing);
+    });
+
+    testWidgets(
+        'an onClose that throws on an item tap is reported and the item onTap still runs',
+        (tester) async {
+      await pumpApp(tester);
+      final error = StateError('onClose failed');
+      await open(tester, onClose: () => throw error);
+
+      final reported = await captureReportedErrors(() async {
+        await tester.tap(find.text(itemLabel));
+        await tester.pumpAndSettle();
+      });
+
+      expect(log, ['onTap A']);
+      expect(isRootContextMenuOpen(), false);
+      expect(find.text(itemLabel), findsNothing);
+      expectReportedOnCloseError(reported, error);
+    });
+
+    testWidgets(
+        'an onClose that throws on replacement is reported and the new menu still shows',
+        (tester) async {
+      await pumpApp(tester);
+      final error = StateError('onClose failed');
+      await open(tester, name: 'A', onClose: () => throw error);
+
+      final reported =
+          await captureReportedErrors(() => open(tester, name: 'B'));
+
+      expect(isRootContextMenuOpen(), true);
+      expect(find.text('Item A'), findsNothing);
+      expect(find.text('Item B'), findsOneWidget);
+      expectReportedOnCloseError(reported, error);
     });
 
     testWidgets('a menu without onClose opens and closes as before',

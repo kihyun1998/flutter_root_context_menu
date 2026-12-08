@@ -52,12 +52,29 @@ class RootContextMenuController {
   }
 
   /// Hides the currently displayed menu if any, then runs its `onClose`.
+  ///
+  /// An exception thrown by `onClose` is reported to
+  /// [FlutterError.reportError] and not rethrown, so the caller's close path
+  /// goes on.
   void hideMenu() {
     final menu = _openMenu;
     if (menu == null) return;
     _openMenu = null;
     menu.entry.remove();
-    menu.onClose?.call();
+    final onClose = menu.onClose;
+    if (onClose == null) return;
+    try {
+      onClose();
+    } catch (exception, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: exception,
+          stack: stack,
+          library: 'flutter_root_context_menu',
+          context: ErrorDescription('while calling onClose of a context menu'),
+        ),
+      );
+    }
   }
 
   /// Returns true if a menu is currently open.

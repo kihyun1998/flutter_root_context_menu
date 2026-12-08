@@ -1,6 +1,6 @@
 ## 0.12.0
 
-- **feat**: Add optional `onClose` callback to `showRootContextMenu()` and `RootContextMenuController.showMenu()`. It runs once when that menu closes, by any path: `closeRootContextMenu()`, a pointer down outside the menu, an item tap, a route change seen by `ContextMenuRouteObserver`, or replacement by another menu. It runs after the menu is removed, and before a tapped item's `onTap`. Lets a caller forget its menu instead of checking `isRootContextMenuOpen()`, which reports any caller's menu (#16).
+- **feat**: Add optional `onClose` callback to `showRootContextMenu()` and `RootContextMenuController.showMenu()`. It runs once when that menu closes, by any path: `closeRootContextMenu()`, a pointer down outside the menu, an item tap, a route change seen by `ContextMenuRouteObserver`, or replacement by another menu. It runs after the menu is removed, and before a tapped item's `onTap`. Lets a caller forget its menu instead of checking `isRootContextMenuOpen()`, which reports any caller's menu (#16). An exception thrown by `onClose` is reported to `FlutterError.reportError` and not rethrown, so the close goes on: a tapped item's `onTap` still runs and a replacing menu is still shown.
 
 ## 0.11.0
 

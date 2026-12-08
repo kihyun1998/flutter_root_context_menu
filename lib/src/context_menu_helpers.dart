@@ -43,6 +43,9 @@ import 'widgets/context_menu_area.dart';
 /// menu itself. After an item tap, it runs before the item's `onTap`. When this
 /// menu is being replaced and [onClose] opens a menu, that menu is closed in
 /// turn, its own `onClose` runs, and the replacing menu is the one shown.
+/// An exception thrown by [onClose] is reported to `FlutterError.reportError`
+/// and not rethrown, so whatever closed the menu goes on: a tapped item's
+/// `onTap` still runs and a replacing menu is still shown.
 void showRootContextMenu({
   required BuildContext context,
   required Offset position,
