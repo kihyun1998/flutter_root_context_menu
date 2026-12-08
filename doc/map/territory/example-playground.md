@@ -12,6 +12,7 @@ From reading the source and CHANGELOG:
 - `PlaygroundSettings` holds the state the control panel edits; `PlaygroundContent` builds the `ContextMenuConfig` and opens the menu from inside a `ContextMenuArea`.
 - `MyApp` registers `ContextMenuRouteObserver`; `SecondPage` demonstrates it.
 - Depends on the package by `path: ../` (`example/pubspec.yaml`).
+- `PlaygroundContent`'s content is a `Column` inside `Center` → `SingleChildScrollView`, under an opaque `GestureDetector`: centred when it fits, scrolling when it does not, and a right-click anywhere in the red-bordered area still reaches the `GestureDetector`. At widths of 800 or less `PlaygroundPage` stacks the playground (flex 2) over the control panel (flex 3), and before the scroll view the `Column` overflowed at the bottom by 223 px at 800x600, 103 px at 800x900 and 143 px at 600x800 with Segoe UI loaded as `Roboto`, and by 223, 103 and 203 px under flutter_test's font (measured 2026-12-08). The wide layout's positions are the same with and without the scroll view (1280x800, measured 2026-12-08).
 - `ControlPanel` is a fixed 300 px column; each switch row is an `Expanded` label beside a `Switch`, so a label that does not fit wraps instead of overflowing. With `Text` + `Spacer` + `Switch`, flutter_test's font (every glyph one em wide) overflowed the row at `control_panel.dart:68` by 20 px; with Segoe UI loaded as `Roboto` the same row fit (measured 2026-12-08).
 
 ## Code
@@ -32,5 +33,5 @@ From reading the source and CHANGELOG:
 - [Package release](package-release.md): `example/` is published with the package and is what pub.dev shows as the example.
 
 ## Known holes / open
-- `example/test/widget_test.dart` is a smoke test: it pumps `MyApp` on a 1280x800 surface, opens the menu with a secondary click on the playground, and sees its items. It covers the wide layout only, since the narrow one overflows (next line).
-- At widths of 800 or less `PlaygroundPage` stacks the playground over the control panel, and at 800x600 the `Column` at `playground_content.dart:258` overflows by 223 px at the bottom under the test font. Not measured with real fonts; whether the example supports narrow windows is not decided.
+- `example/test/widget_test.dart` is a smoke test: on a 1280x800 surface (wide layout) and on an 800x600 one (narrow layout) it pumps `MyApp`, opens the menu with a secondary click on the playground, and sees its items. The narrow case also checks that nothing overflows and clicks the bottom-right corner of the `ContextMenuArea`, outside the scrolled `Column`, so it fails if the right-click target shrinks to the content.
+- `SecondPage` has the shape `PlaygroundContent` had before its scroll view: a centred `Column` with no scroll under a bounded height. `MaterialApp(home: SecondPage())` at 800x600 overflows at the bottom by 142 px under flutter_test's font (measured 2026-12-08); at 1280x700 by 42 px (check-it's lens review, same day). Not measured with Segoe UI. Whether to scroll it the same way is not decided.
