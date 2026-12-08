@@ -19,14 +19,16 @@ Future<void> pumpPlayground(WidgetTester tester, Size size) async {
 
 Future<void> expectSecondaryClickOpensMenu(
   WidgetTester tester,
-  Offset position,
-) async {
+  Offset position, {
+  List<String> items = const ['Copy', 'Delete'],
+}) async {
   await tester.tapAt(position, buttons: kSecondaryButton);
   await tester.pumpAndSettle();
 
   expect(isRootContextMenuOpen(), isTrue);
-  expect(find.text('Copy'), findsOneWidget);
-  expect(find.text('Delete'), findsOneWidget);
+  for (final item in items) {
+    expect(find.text(item), findsOneWidget);
+  }
 
   closeRootContextMenu();
   await tester.pumpAndSettle();
@@ -59,6 +61,28 @@ void main() {
       await expectSecondaryClickOpensMenu(
         tester,
         area.bottomRight - const Offset(4, 4),
+      );
+    },
+  );
+
+  testWidgets(
+    'narrow second page fits without overflow and opens its context menu',
+    (tester) async {
+      await pumpPlayground(tester, const Size(800, 600));
+
+      final button = find.text('Test Route Observer');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Second Screen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final area = tester.getRect(find.byType(ContextMenuArea));
+      await expectSecondaryClickOpensMenu(
+        tester,
+        area.bottomRight - const Offset(4, 4),
+        items: const ['Action 1', 'Action 2'],
       );
     },
   );

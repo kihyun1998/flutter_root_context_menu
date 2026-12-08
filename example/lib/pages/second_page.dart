@@ -43,70 +43,75 @@ class SecondPage extends StatelessWidget {
           child: Container(
             color: Colors.blue.shade50,
             child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 80,
-                    color: Colors.green.shade400,
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Route Observer Test',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildInfoCard(context),
-                  const SizedBox(height: 30),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Go Back'),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 16,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      size: 80,
+                      color: Colors.green.shade400,
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Route Observer Test',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Menu will close in 3 seconds...'),
-                          duration: Duration(seconds: 3),
+                    const SizedBox(height: 16),
+                    _buildInfoCard(context),
+                    const SizedBox(height: 30),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Go Back'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 16,
                         ),
-                      );
-
-                      Future.delayed(const Duration(seconds: 3), () {
-                        closeRootContextMenu();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Menu closed!'),
-                              duration: Duration(seconds: 1),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                        }
-                      });
-                    },
-                    icon: const Icon(Icons.timer),
-                    label: const Text('Close Menu (3s delay)'),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 16,
                       ),
-                      backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Menu will close in 3 seconds...'),
+                            duration: Duration(seconds: 3),
+                          ),
+                        );
+
+                        Future.delayed(const Duration(seconds: 3), () {
+                          closeRootContextMenu();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Menu closed!'),
+                                duration: Duration(seconds: 1),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        });
+                      },
+                      icon: const Icon(Icons.timer),
+                      label: const Text('Close Menu (3s delay)'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 16,
+                        ),
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
