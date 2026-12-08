@@ -50,11 +50,12 @@ class ControlPanel extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
-              'Barrier',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            const Expanded(
+              child: Text(
+                'Barrier',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ),
-            const Spacer(),
             Switch(
               value: settings.useBarrier,
               onChanged: (v) => _update(() => settings.useBarrier = v),
@@ -67,8 +68,7 @@ class ControlPanel extends StatelessWidget {
         ),
         Row(
           children: [
-            const Text('Pass right-click'),
-            const Spacer(),
+            const Expanded(child: Text('Pass right-click')),
             Switch(
               value: settings.barrierPassesSecondaryClick,
               onChanged: settings.useBarrier
@@ -89,11 +89,12 @@ class ControlPanel extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
-              'Menu Title',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            const Expanded(
+              child: Text(
+                'Menu Title',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ),
-            const Spacer(),
             Switch(
               value: settings.showTitle,
               onChanged: (v) => _update(() => settings.showTitle = v),
@@ -425,11 +426,12 @@ class ControlPanel extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Text(
-              'Custom Animation Duration',
-              style: TextStyle(fontWeight: FontWeight.w500),
+            const Expanded(
+              child: Text(
+                'Custom Animation Duration',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
             ),
-            const Spacer(),
             Switch(
               value: settings.useSubmenuAnimationDuration,
               onChanged: (v) =>
@@ -499,11 +501,12 @@ class ControlPanel extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Text(
-              'Custom Disabled Text Style',
-              style: TextStyle(fontWeight: FontWeight.w500),
+            const Expanded(
+              child: Text(
+                'Custom Disabled Text Style',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
             ),
-            const Spacer(),
             Switch(
               value: settings.useCustomDisabledTextStyle,
               onChanged: (v) =>
@@ -531,11 +534,12 @@ class ControlPanel extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Text(
-                'Italic',
-                style: TextStyle(fontWeight: FontWeight.w500),
+              const Expanded(
+                child: Text(
+                  'Italic',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
               ),
-              const Spacer(),
               Switch(
                 value: settings.disabledItalic,
                 onChanged: (v) => _update(() => settings.disabledItalic = v),
@@ -581,11 +585,12 @@ class ControlPanel extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Text(
-              'Use Custom Shadow',
-              style: TextStyle(fontWeight: FontWeight.w500),
+            const Expanded(
+              child: Text(
+                'Use Custom Shadow',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
             ),
-            const Spacer(),
             Switch(
               value: settings.useCustomBoxShadow,
               onChanged: (v) => _update(() => settings.useCustomBoxShadow = v),
