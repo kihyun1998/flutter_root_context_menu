@@ -56,6 +56,7 @@ class RootContextMenuController {
   /// An exception thrown by `onClose` is reported to
   /// [FlutterError.reportError] and not rethrown, so the caller's close path
   /// goes on.
+  @pragma('vm:notify-debugger-on-exception')
   void hideMenu() {
     final menu = _openMenu;
     if (menu == null) return;
