@@ -35,23 +35,92 @@ Future<void> expectSecondaryClickOpensMenu(
   expect(isRootContextMenuOpen(), isFalse);
 }
 
-Future<void> openSecondPage(WidgetTester tester) async {
-  final button = find.text('Test Route Observer');
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  await tester.pumpAndSettle();
-  expect(find.text('Second Screen'), findsOneWidget);
-}
+const routeButton = 'Test Route Observer';
+const routeButtonPending = 'Opening the second page in 3 seconds...';
 
-Future<void> pressDelayedClose(WidgetTester tester) async {
-  final button = find.text('Close Menu (3s delay)');
+Future<void> pressButton(WidgetTester tester, String label) async {
+  final button = find.text(label);
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pump();
 }
 
+Future<void> openSecondPage(WidgetTester tester) async {
+  await pressButton(tester, routeButton);
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+  expect(find.text('Second Screen'), findsOneWidget);
+}
+
 void main() {
+  testWidgets(
+    'route observer closes a menu opened while the second page is pending',
+    (tester) async {
+      await pumpPlayground(tester, const Size(1280, 800));
+
+      await pressButton(tester, routeButton);
+      expect(find.text('Second Screen'), findsNothing);
+      expect(find.text(routeButtonPending), findsOneWidget);
+
+      await tester.tapAt(
+        tester.getCenter(find.text('Playground Area')),
+        buttons: kSecondaryButton,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(isRootContextMenuOpen(), isTrue);
+      expect(find.text('Copy'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 2000));
+      expect(isRootContextMenuOpen(), isTrue);
+      expect(find.text('Second Screen'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(isRootContextMenuOpen(), isFalse);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Second Screen'), findsOneWidget);
+      expect(find.text('Copy'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a second press while the second page is pending pushes it once, and the button works again after going back',
+    (tester) async {
+      await pumpPlayground(tester, const Size(1280, 800));
+
+      await pressButton(tester, routeButton);
+      await tester.tap(find.text(routeButtonPending), warnIfMissed: false);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Second Screen'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Go Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second Screen'), findsNothing);
+      expect(find.text('Playground Area'), findsOneWidget);
+
+      await openSecondPage(tester);
+    },
+  );
+
+  testWidgets(
+    "the second page opens while the second page's own delayed-close notice is showing",
+    (tester) async {
+      await pumpPlayground(tester, const Size(1280, 800));
+      await openSecondPage(tester);
+      await pressButton(tester, 'Close Menu (3s delay)');
+      expect(find.text('Menu will close in 3 seconds...'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Go Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Menu will close in 3 seconds...'), findsOneWidget);
+
+      await openSecondPage(tester);
+    },
+  );
+
   testWidgets(
     'playground builds and opens its context menu on secondary click',
     (tester) async {
@@ -112,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(isRootContextMenuOpen(), isTrue);
 
-    await pressDelayedClose(tester);
+    await pressButton(tester, 'Close Menu (3s delay)');
     expect(isRootContextMenuOpen(), isFalse);
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Go Back'));
@@ -143,7 +212,7 @@ void main() {
       await pumpPlayground(tester, const Size(1280, 800));
       await openSecondPage(tester);
 
-      await pressDelayedClose(tester);
+      await pressButton(tester, 'Close Menu (3s delay)');
       final area = tester.getRect(find.byType(ContextMenuArea));
       await tester.tapAt(
         area.bottomRight - const Offset(4, 4),

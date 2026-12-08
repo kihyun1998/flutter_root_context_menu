@@ -186,7 +186,7 @@ class _SecondPageState extends State<SecondPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'ContextMenuRouteObserver is working!',
+                    'ContextMenuRouteObserver closes an open menu whenever a page is pushed or popped',
                     style: TextStyle(
                       color: Colors.green.shade700,
                       fontWeight: FontWeight.w500,

@@ -34,6 +34,20 @@ class _PlaygroundContentState extends State<PlaygroundContent> {
   final ValueNotifier<bool> _darkMode = ValueNotifier(false);
   final ValueNotifier<bool> _notifications = ValueNotifier(true);
   final ValueNotifier<double> _volume = ValueNotifier(0.5);
+  bool _secondPagePending = false;
+
+  void _openSecondPageLater() {
+    setState(() => _secondPagePending = true);
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() => _secondPagePending = false);
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const SecondPage()),
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -304,17 +318,13 @@ class _PlaygroundContentState extends State<PlaygroundContent> {
               ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
-                onPressed: () {
-                  if (isRootContextMenuOpen()) {
-                    closeRootContextMenu();
-                  }
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const SecondPage()),
-                  );
-                },
+                onPressed: _secondPagePending ? null : _openSecondPageLater,
                 icon: const Icon(Icons.navigation),
-                label: const Text('Test Route Observer'),
+                label: Text(
+                  _secondPagePending
+                      ? 'Opening the second page in 3 seconds...'
+                      : 'Test Route Observer',
+                ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -324,7 +334,7 @@ class _PlaygroundContentState extends State<PlaygroundContent> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Try: Open context menu, then click this button',
+                'Try: Click this button, then right-click within 3 seconds',
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                 textAlign: TextAlign.center,
               ),
