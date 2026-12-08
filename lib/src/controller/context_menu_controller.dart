@@ -12,10 +12,12 @@ class RootContextMenuController {
 
   RootContextMenuController._internal();
 
-  /// Current active overlay entry for the menu.
-  OverlayEntry? _currentMenuEntry;
+  ({OverlayEntry entry, VoidCallback? onClose})? _openMenu;
 
   /// Shows a context menu at the specified position.
+  ///
+  /// [onClose] runs once when this menu closes, whatever closes it; see
+  /// `showRootContextMenu` for the close paths and the order of callbacks.
   void showMenu({
     required BuildContext context,
     required Offset position,
@@ -25,13 +27,15 @@ class RootContextMenuController {
     String? title,
     bool useBarrier = false,
     bool barrierPassesSecondaryClick = false,
+    VoidCallback? onClose,
   }) {
-    // Close any existing menu first
-    hideMenu();
+    while (isMenuOpen) {
+      hideMenu();
+    }
 
     final effectiveConfig = config ?? const ContextMenuConfig();
 
-    _currentMenuEntry = OverlayEntry(
+    final entry = OverlayEntry(
       builder: (context) => ContextMenuRoot(
         position: position,
         items: items,
@@ -43,15 +47,19 @@ class RootContextMenuController {
       ),
     );
 
-    Overlay.of(context).insert(_currentMenuEntry!);
+    _openMenu = (entry: entry, onClose: onClose);
+    Overlay.of(context).insert(entry);
   }
 
-  /// Hides the currently displayed menu if any.
+  /// Hides the currently displayed menu if any, then runs its `onClose`.
   void hideMenu() {
-    _currentMenuEntry?.remove();
-    _currentMenuEntry = null;
+    final menu = _openMenu;
+    if (menu == null) return;
+    _openMenu = null;
+    menu.entry.remove();
+    menu.onClose?.call();
   }
 
   /// Returns true if a menu is currently open.
-  bool get isMenuOpen => _currentMenuEntry != null;
+  bool get isMenuOpen => _openMenu != null;
 }

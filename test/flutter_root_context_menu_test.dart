@@ -419,4 +419,220 @@ void main() {
       expect(appPointerDowns, 1);
     });
   });
+  group('onClose', () {
+    const itemLabel = 'Item A';
+    const outsideSpot = Offset(700, 500);
+
+    late List<String> log;
+    late BuildContext homeContext;
+    late GlobalKey<NavigatorState> navigatorKey;
+
+    Future<void> pumpApp(WidgetTester tester) async {
+      log = [];
+      navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          navigatorObservers: [ContextMenuRouteObserver()],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                homeContext = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> open(
+      WidgetTester tester, {
+      String name = 'A',
+      VoidCallback? onClose,
+      bool withOnClose = true,
+    }) async {
+      showRootContextMenu(
+        context: homeContext,
+        position: const Offset(10, 10),
+        items: [
+          ContextMenuItem(
+            label: 'Item $name',
+            onTap: () => log.add('onTap $name'),
+          ),
+        ],
+        onClose:
+            withOnClose ? (onClose ?? () => log.add('onClose $name')) : null,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    tearDown(closeRootContextMenu);
+
+    testWidgets(
+        'closeRootContextMenu runs onClose once, after the menu is closed',
+        (tester) async {
+      await pumpApp(tester);
+      bool? openInsideOnClose;
+      await open(tester, onClose: () {
+        openInsideOnClose = isRootContextMenuOpen();
+        log.add('onClose A');
+      });
+
+      closeRootContextMenu();
+      closeRootContextMenu();
+      await tester.pumpAndSettle();
+
+      expect(log, ['onClose A']);
+      expect(openInsideOnClose, false);
+      expect(isRootContextMenuOpen(), false);
+      expect(find.text(itemLabel), findsNothing);
+    });
+
+    testWidgets('a pointer down outside the menu runs onClose once',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester);
+
+      await tester.tapAt(outsideSpot);
+      await tester.pumpAndSettle();
+
+      expect(log, ['onClose A']);
+      expect(isRootContextMenuOpen(), false);
+    });
+
+    testWidgets('an item tap runs onClose once, before the item onTap',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester);
+
+      await tester.tap(find.text(itemLabel));
+      await tester.pumpAndSettle();
+
+      expect(log, ['onClose A', 'onTap A']);
+      expect(isRootContextMenuOpen(), false);
+    });
+
+    group('route observer', () {
+      late Route<void> secondRoute;
+
+      Future<void> pushSecondRoute(WidgetTester tester) async {
+        secondRoute = MaterialPageRoute<void>(
+          builder: (_) => const Text('Second'),
+        );
+        navigatorKey.currentState!.push(secondRoute);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('push runs onClose once', (tester) async {
+        await pumpApp(tester);
+        await open(tester);
+
+        navigatorKey.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Second')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(log, ['onClose A']);
+        expect(isRootContextMenuOpen(), false);
+      });
+
+      testWidgets('pop runs onClose once', (tester) async {
+        await pumpApp(tester);
+        await pushSecondRoute(tester);
+        await open(tester);
+
+        navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+
+        expect(log, ['onClose A']);
+        expect(isRootContextMenuOpen(), false);
+      });
+
+      testWidgets('remove runs onClose once', (tester) async {
+        await pumpApp(tester);
+        await pushSecondRoute(tester);
+        await open(tester);
+
+        navigatorKey.currentState!.removeRoute(secondRoute);
+        await tester.pumpAndSettle();
+
+        expect(log, ['onClose A']);
+        expect(isRootContextMenuOpen(), false);
+      });
+
+      testWidgets('replace runs onClose once', (tester) async {
+        await pumpApp(tester);
+        await pushSecondRoute(tester);
+        await open(tester);
+
+        navigatorKey.currentState!.replace(
+          oldRoute: secondRoute,
+          newRoute:
+              MaterialPageRoute<void>(builder: (_) => const Text('Third')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(log, ['onClose A']);
+        expect(isRootContextMenuOpen(), false);
+      });
+    });
+
+    testWidgets('a second menu replacing the first runs only the first onClose',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester, name: 'A');
+
+      await open(tester, name: 'B');
+
+      expect(log, ['onClose A']);
+      expect(isRootContextMenuOpen(), true);
+      expect(find.text('Item A'), findsNothing);
+      expect(find.text('Item B'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a menu opened by onClose while another replaces it is not left behind',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester, name: 'A', onClose: () {
+        log.add('onClose A');
+        showRootContextMenu(
+          context: homeContext,
+          position: const Offset(10, 10),
+          items: [ContextMenuItem(label: 'Item B', onTap: () {})],
+          onClose: () => log.add('onClose B'),
+        );
+        log.add('B shown');
+      });
+
+      await open(tester, name: 'C');
+
+      expect(log, ['onClose A', 'B shown', 'onClose B']);
+      expect(find.text('Item B'), findsNothing);
+      expect(find.text('Item C'), findsOneWidget);
+
+      closeRootContextMenu();
+      await tester.pumpAndSettle();
+
+      expect(log, ['onClose A', 'B shown', 'onClose B', 'onClose C']);
+      expect(isRootContextMenuOpen(), false);
+      expect(find.text('Item B'), findsNothing);
+      expect(find.text('Item C'), findsNothing);
+    });
+
+    testWidgets('a menu without onClose opens and closes as before',
+        (tester) async {
+      await pumpApp(tester);
+      await open(tester, withOnClose: false);
+      expect(find.text(itemLabel), findsOneWidget);
+
+      await tester.tap(find.text(itemLabel));
+      await tester.pumpAndSettle();
+
+      expect(log, ['onTap A']);
+      expect(isRootContextMenuOpen(), false);
+      expect(find.text(itemLabel), findsNothing);
+    });
+  });
 }

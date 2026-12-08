@@ -9,7 +9,7 @@ The item model a caller passes in and how each kind renders and reacts. One clas
 ## Design model
 From reading the source:
 - Kind flags are exclusive by construction: each named constructor fixes `isDivider`, `isCustom` and `children` (`context_menu_item.dart`). `isSubmenu` is derived: `children != null && children!.isNotEmpty`.
-- Standard item tap, when enabled: `hideMenu()` first, then `onTap` via `Future.microtask`, so a slow or async callback does not block closing (CHANGELOG 0.4.3). `onTap` is typed `Function?` and called with no arguments.
+- Standard item tap, when enabled: `hideMenu()` first, then `onTap` via `Future.microtask`, so a slow or async callback does not block closing (CHANGELOG 0.4.3). The menu's `onClose` therefore runs before `onTap` (#16). `onTap` is typed `Function?` and called with no arguments.
 - Custom items render `builder` inside a `StatefulBuilder` at `customHeight ?? config.itemHeight`, get no hover or tap handling from the library, and never close the menu (CHANGELOG 0.6.0).
 - Dividers render a 1px `Divider` padded by `config.dividerMargin`; they are created `enabled: false`.
 - Submenu items show the chevron, take hover and tap from the [submenu tree](submenu-tree.md), and never run `onTap` (the constructor sets it to null).

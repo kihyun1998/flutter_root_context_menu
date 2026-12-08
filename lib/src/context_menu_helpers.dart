@@ -33,6 +33,16 @@ import 'widgets/context_menu_area.dart';
 /// Set [barrierPassesSecondaryClick] to let a secondary (right) click outside
 /// the menu reach the widget below as well, so one right-click elsewhere closes
 /// this menu and can open the next one.
+///
+/// [onClose] runs once when this menu closes, whatever closes it:
+/// [closeRootContextMenu], a pointer down outside the menu, an item tap, a
+/// route change seen by `ContextMenuRouteObserver`, or another
+/// [showRootContextMenu] call that replaces this menu. It never runs during the
+/// call that opened the menu. It runs after the menu is removed, so
+/// [isRootContextMenuOpen] returns false inside it unless the callback opens a
+/// menu itself. After an item tap, it runs before the item's `onTap`. When this
+/// menu is being replaced and [onClose] opens a menu, that menu is closed in
+/// turn, its own `onClose` runs, and the replacing menu is the one shown.
 void showRootContextMenu({
   required BuildContext context,
   required Offset position,
@@ -41,6 +51,7 @@ void showRootContextMenu({
   String? title,
   bool useBarrier = false,
   bool barrierPassesSecondaryClick = false,
+  VoidCallback? onClose,
 }) {
   // Get area constraints from the nearest ContextMenuArea
   final areaConstraints = ContextMenuArea.of(context);
@@ -54,6 +65,7 @@ void showRootContextMenu({
     title: title,
     useBarrier: useBarrier,
     barrierPassesSecondaryClick: barrierPassesSecondaryClick,
+    onClose: onClose,
   );
 }
 

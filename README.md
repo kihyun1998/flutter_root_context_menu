@@ -7,6 +7,7 @@ A customizable context menu package for Flutter with animation support, flexible
 - Manual trigger with full control over position and timing
 - Optional menu title (header label) to distinguish menus from different sources
 - Optional barrier that blocks the UI behind an open menu
+- Close callback (`onClose`) that tells the caller when its own menu closes
 - Nested submenu support with unlimited depth
 - 9 built-in animations + custom animation support
 - Custom widget items (Switch, Checkbox, Slider, etc.)
@@ -100,6 +101,24 @@ showRootContextMenu(
 ```
 
 Only secondary clicks pass through — hover, primary clicks and scrolling stay blocked. Any widget below that handles secondary taps receives the click, not just context-menu areas. Has no effect without `useBarrier`.
+
+## Close Callback
+
+Pass `onClose` to learn when your menu closes. It runs once, whatever closes the menu: `closeRootContextMenu()`, a click outside, an item tap, a route change (with `ContextMenuRouteObserver`), or another `showRootContextMenu` call that replaces it.
+
+```dart
+var myMenuOpen = false;
+
+showRootContextMenu(
+  context: context,
+  position: details.globalPosition,
+  items: [...],
+  onClose: () => myMenuOpen = false,
+);
+myMenuOpen = true;
+```
+
+`isRootContextMenuOpen()` reports any open menu, including one another widget opened; `onClose` tells you about yours. It never runs during the `showRootContextMenu` call that opened the menu, so setting your flag after the call is safe. It runs after the menu is removed, and after an item tap it runs before the item's `onTap`.
 
 ## Menu Item Types
 
