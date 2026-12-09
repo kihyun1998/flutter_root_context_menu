@@ -29,4 +29,4 @@ Confirmed against `context_menu_overlay.dart — _ContextMenuPanel`:
 - [Package release](package-release.md): the set of built-ins is listed in README ("Available Animations") and `doc/animations.md`.
 
 ## Known holes / open
-- No exit animation: `hideMenu` removes the entry at once.
+- No exit animation: `hideMenu` removes the entry at once, or at the end of the frame when called during a build, layout or paint ([menu lifecycle](menu-lifecycle.md)).

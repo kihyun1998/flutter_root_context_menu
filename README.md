@@ -118,7 +118,7 @@ showRootContextMenu(
 myMenuOpen = true;
 ```
 
-`isRootContextMenuOpen()` reports any open menu, including one another widget opened; `onClose` tells you about yours. It never runs during the `showRootContextMenu` call that opened the menu, so setting your flag after the call is safe. It runs after the menu is removed, and after an item tap it runs before the item's `onTap`.
+`isRootContextMenuOpen()` reports any open menu, including one another widget opened; `onClose` tells you about yours. It never runs during the `showRootContextMenu` call that opened the menu, so setting your flag after the call is safe, with one exception: a call that replaces an open menu during a build, layout or paint waits until the frame ends, so the replaced menu's `onClose` runs after the call returns, and if that menu was yours it clears the flag your new menu just set. It runs after the menu is removed, and after an item tap it runs before the item's `onTap`. A close requested during a build, layout or paint, such as a route change under `Navigator(pages:)`, also waits until the frame ends, so `onClose` may call `setState`; until then `isRootContextMenuOpen()` returns true.
 
 ## Menu Item Types
 

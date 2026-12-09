@@ -42,10 +42,21 @@ import 'widgets/context_menu_area.dart';
 /// [isRootContextMenuOpen] returns false inside it unless the callback opens a
 /// menu itself. After an item tap, it runs before the item's `onTap`. When this
 /// menu is being replaced and [onClose] opens a menu, that menu is closed in
-/// turn, its own `onClose` runs, and the replacing menu is the one shown.
+/// turn, its own `onClose` runs, and the replacing menu is the one shown. So
+/// when this menu's [onClose] opens a menu every time it runs, replacing this
+/// menu loops without end.
 /// An exception thrown by [onClose] is reported to `FlutterError.reportError`
 /// and not rethrown, so whatever closed the menu goes on: a tapped item's
 /// `onTap` still runs and a replacing menu is still shown.
+///
+/// A close requested during a build, layout or paint, such as a route change
+/// seen by `ContextMenuRouteObserver` when a page is removed from a
+/// `Navigator(pages:)`, waits until the frame ends: the menu is removed and
+/// [onClose] runs then, so [onClose] may call `setState`. Until then
+/// [isRootContextMenuOpen] returns true. If the menu has already closed, or
+/// been replaced, by then, that close does nothing. A call that replaces an
+/// open menu during a build, layout or paint waits until the frame ends as a
+/// whole, so the replaced menu's [onClose] runs after that call returns.
 void showRootContextMenu({
   required BuildContext context,
   required Offset position,
@@ -97,13 +108,19 @@ void showRootContextMenu({
 /// - User clicks outside the menu
 /// - User selects a menu item
 /// - Navigation routes change (if ContextMenuRouteObserver is registered)
+///
+/// Called during a build, layout or paint, it closes the menu once the frame
+/// ends instead; see
+/// [showRootContextMenu].
 void closeRootContextMenu() {
   RootContextMenuController().hideMenu();
 }
 
 /// Checks if a context menu is currently open.
 ///
-/// Returns `true` if a menu is currently displayed, `false` otherwise.
+/// Returns `true` if a menu is currently displayed, `false` otherwise. A menu
+/// whose close was requested during a build, layout or paint counts as open
+/// until the frame ends; see [showRootContextMenu].
 ///
 /// Example:
 /// ```dart

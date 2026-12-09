@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_root_context_menu/flutter_root_context_menu.dart';
 
@@ -692,6 +693,280 @@ void main() {
       expect(log, ['onTap A']);
       expect(isRootContextMenuOpen(), false);
       expect(find.text(itemLabel), findsNothing);
+    });
+
+    group('a close requested during a build', () {
+      late StateSetter rebuildHome;
+      VoidCallback? duringBuild;
+
+      Future<void> pumpBuildApp(WidgetTester tester) async {
+        log = [];
+        duringBuild = null;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  homeContext = context;
+                  rebuildHome = setState;
+                  final action = duringBuild;
+                  duringBuild = null;
+                  action?.call();
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
+          ),
+        );
+      }
+
+      void runDuringNextBuild(VoidCallback action) {
+        duringBuild = action;
+        rebuildHome(() {});
+      }
+
+      void openMenu(String name, {VoidCallback? onClose}) {
+        showRootContextMenu(
+          context: homeContext,
+          position: const Offset(10, 10),
+          items: [ContextMenuItem(label: 'Item $name', onTap: () {})],
+          onClose: onClose ??
+              () => log.add(
+                    'onClose $name in ${SchedulerBinding.instance.schedulerPhase.name}',
+                  ),
+        );
+      }
+
+      testWidgets(
+          'removing a page under Navigator(pages:) runs onClose once after the frame, where setState works',
+          (tester) async {
+        var showSecondPage = true;
+        var closeCount = 0;
+        late StateSetter setPages;
+        late BuildContext secondPageContext;
+        SchedulerPhase? phaseInOnClose;
+        bool? openInOnClose;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setPages = setState;
+                return Column(
+                  children: [
+                    Text('Closed $closeCount'),
+                    Expanded(
+                      child: Navigator(
+                        observers: [ContextMenuRouteObserver()],
+                        onDidRemovePage: (_) {},
+                        pages: [
+                          const MaterialPage<void>(
+                            key: ValueKey('first'),
+                            child: Text('First page'),
+                          ),
+                          if (showSecondPage)
+                            MaterialPage<void>(
+                              key: const ValueKey('second'),
+                              child: Builder(
+                                builder: (context) {
+                                  secondPageContext = context;
+                                  return const Text('Second page');
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        showRootContextMenu(
+          context: secondPageContext,
+          position: const Offset(10, 10),
+          items: [ContextMenuItem(label: 'Item A', onTap: () {})],
+          onClose: () {
+            phaseInOnClose = SchedulerBinding.instance.schedulerPhase;
+            openInOnClose = isRootContextMenuOpen();
+            setPages(() => closeCount++);
+          },
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Item A'), findsOneWidget);
+
+        setPages(() => showSecondPage = false);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(closeCount, 1);
+        expect(phaseInOnClose, SchedulerPhase.postFrameCallbacks);
+        expect(openInOnClose, false);
+        expect(find.text('Closed 1'), findsOneWidget);
+        expect(isRootContextMenuOpen(), false);
+        expect(find.text('Item A'), findsNothing);
+      });
+
+      testWidgets(
+          'an explicit close after a deferred one and before it runs runs onClose once',
+          (tester) async {
+        await pumpBuildApp(tester);
+        openMenu('A');
+        await tester.pumpAndSettle();
+        bool? openBeforeExplicitClose;
+
+        runDuringNextBuild(() {
+          SchedulerBinding.instance.addPostFrameCallback((_) {
+            openBeforeExplicitClose = isRootContextMenuOpen();
+            log.add('explicit close');
+            closeRootContextMenu();
+          });
+          closeRootContextMenu();
+          log.add('deferred close requested');
+        });
+        await tester.pumpAndSettle();
+
+        expect(log, [
+          'deferred close requested',
+          'explicit close',
+          'onClose A in postFrameCallbacks',
+        ]);
+        expect(openBeforeExplicitClose, true);
+        expect(isRootContextMenuOpen(), false);
+        expect(find.text('Item A'), findsNothing);
+      });
+
+      testWidgets('a deferred close does not close a menu opened after it',
+          (tester) async {
+        await pumpBuildApp(tester);
+        openMenu('A');
+        await tester.pumpAndSettle();
+
+        runDuringNextBuild(() {
+          SchedulerBinding.instance.addPostFrameCallback((_) => openMenu('B'));
+          closeRootContextMenu();
+        });
+        await tester.pumpAndSettle();
+
+        expect(log, ['onClose A in postFrameCallbacks']);
+        expect(isRootContextMenuOpen(), true);
+        expect(find.text('Item A'), findsNothing);
+        expect(find.text('Item B'), findsOneWidget);
+      });
+
+      testWidgets(
+          'a menu replacing another during a build is shown once the replaced menu has closed, with no menu left behind',
+          (tester) async {
+        await pumpBuildApp(tester);
+        openMenu('A', onClose: () {
+          log.add(
+            'onClose A in ${SchedulerBinding.instance.schedulerPhase.name}',
+          );
+          openMenu('C');
+        });
+        await tester.pumpAndSettle();
+
+        runDuringNextBuild(() {
+          openMenu('B');
+          log.add('B requested, open: ${isRootContextMenuOpen()}');
+        });
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(log, [
+          'B requested, open: true',
+          'onClose A in postFrameCallbacks',
+          'onClose C in postFrameCallbacks',
+        ]);
+        expect(find.text('Item A'), findsNothing);
+        expect(find.text('Item C'), findsNothing);
+        expect(find.text('Item B'), findsOneWidget);
+
+        closeRootContextMenu();
+        await tester.pumpAndSettle();
+
+        expect(log.last, 'onClose B in idle');
+        expect(isRootContextMenuOpen(), false);
+        expect(find.text('Item B'), findsNothing);
+      });
+
+      testWidgets(
+          'a menu opened during a build with no menu open is shown at once',
+          (tester) async {
+        late StateSetter rebuildRoot;
+        VoidCallback? duringRootBuild;
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              rebuildRoot = setState;
+              final action = duringRootBuild;
+              duringRootBuild = null;
+              action?.call();
+              return MaterialApp(
+                home: Builder(
+                  builder: (context) {
+                    homeContext = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              );
+            },
+          ),
+        );
+        log = [];
+        bool? openAfterCall;
+
+        duringRootBuild = () {
+          openMenu('A');
+          openAfterCall = isRootContextMenuOpen();
+        };
+        rebuildRoot(() {});
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(openAfterCall, true);
+        expect(find.text('Item A'), findsOneWidget);
+      });
+
+      testWidgets(
+          'a menu replacing another during a build closes the other and is not shown when its overlay is gone after the frame',
+          (tester) async {
+        late StateSetter rebuildRoot;
+        var showApp = true;
+        VoidCallback? duringRootBuild;
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              rebuildRoot = setState;
+              final action = duringRootBuild;
+              duringRootBuild = null;
+              action?.call();
+              if (!showApp) return const SizedBox.shrink();
+              return MaterialApp(
+                home: Builder(
+                  builder: (context) {
+                    homeContext = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              );
+            },
+          ),
+        );
+        log = [];
+        openMenu('A');
+        await tester.pumpAndSettle();
+
+        duringRootBuild = () => openMenu('B');
+        rebuildRoot(() => showApp = false);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(log, ['onClose A in postFrameCallbacks']);
+        expect(isRootContextMenuOpen(), false);
+        expect(find.text('Item B'), findsNothing);
+      });
     });
   });
 }
